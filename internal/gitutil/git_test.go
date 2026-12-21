@@ -160,3 +160,49 @@ func TestGetRemoteURL(t *testing.T) {
 		t.Fatalf("expected remote url %q, got %q", want, url)
 	}
 }
+
+func TestEnsureClonedWithDefaultRemoteName(t *testing.T) {
+	gitConfig := filepath.Join(t.TempDir(), "gitconfig")
+	if err := os.WriteFile(gitConfig, []byte("[clone]\n\tdefaultRemoteName = home\n"), 0o600); err != nil {
+		t.Fatalf("write gitconfig failed: %v", err)
+	}
+	t.Setenv("GIT_CONFIG_GLOBAL", gitConfig)
+
+	remote := initRemoteRepo(t)
+	dest := filepath.Join(t.TempDir(), "clone")
+	if err := EnsureCloned(remoteURL(remote), dest); err != nil {
+		t.Fatalf("EnsureCloned failed: %v", err)
+	}
+
+	url, err := GetRemoteURL(dest)
+	if err != nil {
+		t.Fatalf("GetRemoteURL failed: %v", err)
+	}
+	if want := remoteURL(remote); url != want {
+		t.Fatalf("expected remote url %q, got %q", want, url)
+	}
+
+	commitFile(t, remote, "second.txt", "second")
+	if err := EnsureUpdated(remoteURL(remote), dest); err != nil {
+		t.Fatalf("EnsureUpdated failed: %v", err)
+	}
+}
+
+func TestGetRemoteURLNonOriginRemote(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Exec(dir, "init"); err != nil {
+		t.Fatalf("git init failed: %v", err)
+	}
+	want := "https://example.com/krew-index.git"
+	if _, err := Exec(dir, "remote", "add", "home", want); err != nil {
+		t.Fatalf("git remote add failed: %v", err)
+	}
+
+	got, err := GetRemoteURL(dir)
+	if err != nil {
+		t.Fatalf("GetRemoteURL failed: %v", err)
+	}
+	if got != want {
+		t.Fatalf("expected remote url %q, got %q", want, got)
+	}
+}
