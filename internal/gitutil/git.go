@@ -34,7 +34,7 @@ func EnsureCloned(uri, destinationPath string) error {
 	if ok, err := IsGitCloned(destinationPath); err != nil {
 		return err
 	} else if !ok {
-		_, err = Exec("", "clone", "-v", "--depth=1", uri, destinationPath)
+		_, err = Exec("", "clone", "-v", "--depth=1", "--origin=origin", uri, destinationPath)
 		return err
 	}
 	return nil
@@ -75,9 +75,20 @@ func EnsureUpdated(uri, destinationPath string) error {
 	return updateAndCleanUntracked(destinationPath)
 }
 
-// GetRemoteURL returns the url of the remote origin
+// GetRemoteURL returns the url of the remote origin, or the first configured remote.
 func GetRemoteURL(dir string) (string, error) {
-	return Exec(dir, "config", "--get", "remote.origin.url")
+	url, err := Exec(dir, "config", "--get", "remote.origin.url")
+	if err == nil {
+		return url, nil
+	}
+	remotes, remErr := Exec(dir, "remote")
+	if remErr != nil {
+		return "", err
+	}
+	if fields := strings.Fields(remotes); len(fields) > 0 {
+		return Exec(dir, "config", "--get", "remote."+fields[0]+".url")
+	}
+	return "", err
 }
 
 func Exec(pwd string, args ...string) (string, error) {
