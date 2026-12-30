@@ -208,11 +208,13 @@ func Uninstall(p environment.Paths, name string) error {
 func createOrUpdateLink(binDir, binary, plugin string) error {
 	dst := filepath.Join(binDir, pluginNameToBin(plugin, IsWindows()))
 
+	// Check the new binary exists before touching the old link,
+	// so a failed upgrade keeps the working plugin usable.
+	if _, err := os.Stat(binary); err != nil {
+		return fmt.Errorf("can't create symbolic link, source binary (%q) cannot be found in extracted archive: %w", binary, err)
+	}
 	if err := removeLink(dst); err != nil {
 		return fmt.Errorf("failed to remove old symlink: %w", err)
-	}
-	if _, err := os.Stat(binary); errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("can't create symbolic link, source binary (%q) cannot be found in extracted archive: %w", binary, err)
 	}
 
 	// Compute relative path from binDir to binary for portable symlinks
