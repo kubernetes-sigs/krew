@@ -170,5 +170,7 @@ func validateSelector(sel *metav1.LabelSelector) error {
 		return errors.New("`matchExpressions` specified but empty")
 	}
 
-	return nil
+	// Use the same selector semantics as platform selection during installation.
+	_, err := metav1.LabelSelectorAsSelector(sel)
+	return err
 }

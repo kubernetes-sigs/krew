@@ -257,6 +257,22 @@ func Test_validateSelector(t *testing.T) {
 			wantErr: false,
 		},
 		{
+			name: "In requires values",
+			sel: &metav1.LabelSelector{
+				MatchExpressions: []metav1.LabelSelectorRequirement{
+					{Key: "os", Operator: metav1.LabelSelectorOpIn},
+				}},
+			wantErr: true,
+		},
+		{
+			name: "Exists forbids values",
+			sel: &metav1.LabelSelector{
+				MatchExpressions: []metav1.LabelSelectorRequirement{
+					{Key: "arch", Operator: metav1.LabelSelectorOpExists, Values: []string{"amd64"}},
+				}},
+			wantErr: true,
+		},
+		{
 			name: "valid matchExpressions",
 			sel: &metav1.LabelSelector{
 				MatchExpressions: []metav1.LabelSelectorRequirement{
