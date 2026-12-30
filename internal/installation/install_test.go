@@ -363,3 +363,32 @@ func TestCleanupStaleKrewInstallations(t *testing.T) {
 		t.Fatal(diff)
 	}
 }
+
+func Test_createOrUpdateLink_missingBinaryKeepsOldLink(t *testing.T) {
+	tmpDir := testutil.NewTempDir(t)
+	binDir := tmpDir.Root()
+
+	oldBinary := filepath.Join(testdataPath(t), "plugin-foo", "kubectl-foo")
+	if err := createOrUpdateLink(binDir, oldBinary, "foo"); err != nil {
+		t.Fatalf("createOrUpdateLink() error = %v", err)
+	}
+	link := filepath.Join(binDir, pluginNameToBin("foo", IsWindows()))
+	wantTarget, err := os.Readlink(link)
+	if err != nil {
+		t.Fatalf("Readlink() error = %v", err)
+	}
+
+	// Upgrading to an archive without the binary must fail
+	// without deleting the existing link.
+	missing := filepath.Join(testdataPath(t), "plugin-foo", "not-exist")
+	if err := createOrUpdateLink(binDir, missing, "foo"); err == nil {
+		t.Fatal("createOrUpdateLink() with missing binary: want error, got nil")
+	}
+	gotTarget, err := os.Readlink(link)
+	if err != nil {
+		t.Fatalf("old link was removed: Readlink() error = %v", err)
+	}
+	if gotTarget != wantTarget {
+		t.Errorf("link target = %q, want %q", gotTarget, wantTarget)
+	}
+}
